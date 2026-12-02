@@ -36,7 +36,7 @@
 {% block logo_alt %}VectorHue logo{% endblock %}
 
 {% block accordion %}
-	{% call macros::accordion_item("Competition", "competition") %}
+	{% call macros::accordion_item("Competition", "competition", "vector_competition") %}
 		<div class="space-y-3">
 			<p>
 				VectorHue was presented at the
@@ -52,15 +52,10 @@
 			<p>
 				It secured <strong>2nd place out of 60+ teams</strong> from all courses.
 			</p>
-			{{ macros::project_image(
-				"/static/assets/images/vector_hue/competition.jpg",
-				"Competition",
-				"Second prize awarded",
-			)}}
 		</div>
 	{% endcall %}
 
-	{% call macros::accordion_item("Details", "details") %}
+	{% call macros::accordion_item("Details", "details", "vector_details") %}
 		<div class="space-y-3">
 			<p>
 				Users upload an image, adjust a few conversion parameters, and download the
@@ -114,12 +109,19 @@
 		</div>
 	{% endcall %}
 
-	{% call macros::accordion_item("Screenshots", "screenshots") %}
+	{% call macros::accordion_item("Screenshots", "screenshots", "vector_ss") %}
 		<div class="flex flex-wrap gap-4">
+			{{ macros::project_image(
+				"/static/assets/images/vector_hue/competition.jpg",
+				"Competition",
+				"Second prize awarded",
+				"vector__competition_img",
+			)}}
 			{{ macros::project_image(
 				"/static/assets/images/vector_hue/gradient.png",
 				"Gradient identification",
 				"Example gradient identification (color represents direction)",
+				"vector__gradient_img"
 			)}}
 		</div>
 	{% endcall %}

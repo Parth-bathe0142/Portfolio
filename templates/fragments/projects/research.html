@@ -28,7 +28,7 @@
 {% block logo_alt %}Benchmark results summary{% endblock %}
 
 {% block accordion %}
-	{% call macros::accordion_item("Details", "details") %}
+	{% call macros::accordion_item("Details", "details", "research_details") %}
 		<div class="space-y-3">
 			<p>
 				WebAssembly threading works by loading the same WASM module into
@@ -76,7 +76,7 @@
 		</div>
 	{% endcall %}
 
-	{% call macros::accordion_item("Running it", "running-it") %}
+	{% call macros::accordion_item("Running it", "running-it", "research_exec") %}
 		<div class="space-y-3">
 			<p>
 				Prebuilt WASM modules are checked into the repo, so the benchmarks
@@ -101,7 +101,7 @@ node .             # starts the Express server</code></pre>
 		</div>
 	{% endcall %}
 
-	{% call macros::accordion_item("Paper", "paper") %}
+	{% call macros::accordion_item("Paper", "paper", "research_paper") %}
 		<div class="flex flex-wrap gap-4">
 			<object data="/static/assets/docs/ResearchPaper.pdf" type="application/pdf" width="100%" height="600px">
 				<a href="/static/assets/docs/ResearchPaper.pdf">Download the PDF</a>

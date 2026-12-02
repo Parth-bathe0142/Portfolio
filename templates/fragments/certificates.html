@@ -56,6 +56,7 @@
 									$nextTick(() => imageUrl = '/api/data/certificates/{{ id }}');
 									$dispatch('open:modal:image')
 								"
+							aria-label="display certificate"
 						>
 							Show
 						</button>
@@ -70,11 +71,13 @@
 	>
 		{% if page > 1 %}
 			<a
+				href="/certificates?page={{ page - 1 }}"
 				hx-get="/certificates?page={{ page - 1 }}"
 				hx-push-url="/certificates?page={{ page - 1 }}"
 				hx-target="#certificates-table-wrapper"
 				hx-swap="outerHTML"
 				class="border-(--border) text-(--ink-soft) px-3 py-1.5 rounded-sm border cursor-pointer"
+				aria-label="previous page"
 			>
 				&larr; Prev
 			</a>
@@ -90,11 +93,13 @@
 
 		{% if page < total_pages %}
 			<a
+				href="/certificates?page={{ page + 1 }}"
 				hx-get="/certificates?page={{ page + 1 }}"
 				hx-push-url="/certificates?page={{ page + 1 }}"
 				hx-target="#certificates-table-wrapper"
 				hx-swap="outerHTML"
 				class="border-(--border) text-(--ink-soft) px-3 py-1.5 rounded-sm border cursor-pointer"
+				aria-label="next page"
 			>
 				Next &rarr;
 			</a>
@@ -104,7 +109,7 @@
 			>
 		{% endif %}
 	</div>
-	{% call macros::modal() %}
+	{% call macros::modal("Certificate viewer") %}
 		<div id="image-container" class="max-w-4xl mx-auto opacity-100">
 			<img
 				alt="displayed certificate"

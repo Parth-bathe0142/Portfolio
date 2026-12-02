@@ -131,7 +131,7 @@
 	<div x-data="{ imageUrl: '' }">
 		{% include "fragments/admin/certificates/table.html" %}
 	
-		{% call macros::modal() %}
+		{% call macros::modal("image_viewer") %}
 		<div id="image-container" class="max-w-4xl mx-auto opacity-100">
 			<img
 				alt="displayed certificate"

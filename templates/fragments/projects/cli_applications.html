@@ -27,7 +27,7 @@
 #}
 
 {% block accordion %}
-	{% call macros::accordion_item("Bulk File Renamer", "bulk-renamer") %}
+	{% call macros::accordion_item("Bulk File Renamer", "bulk-renamer", "cli_bfr") %}
 		<div class="space-y-3">
 			<p>
 				Renames every file in a folder by replacing part of the file name,
@@ -54,7 +54,7 @@ bfr --replace "text_to_remove"</code></pre>
 		</div>
 	{% endcall %}
 
-	{% call macros::accordion_item("Wat Printer", "wat-printer") %}
+	{% call macros::accordion_item("Wat Printer", "wat-printer", "cli_wat") %}
 		<div class="space-y-3">
 			<p>
 				A CLI wrapper around the <code>wasmprinter</code> crate that

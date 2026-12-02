@@ -31,6 +31,7 @@
 		}
 	}
 </script>
+
 <div
 	class="max-w-4xl mx-auto mt-10"
 	x-data="imageGroup()"
@@ -55,37 +56,43 @@
 
 	<div class="mb-16"></div>
 	
-	{% call macros::modal() %}
+	{% call macros::modal("Image viewer") %}
 		<div id="image-container" class="opacity-100 flex justify-center w-full">
-			<div
+			<button
 				class="flex items-center justify-center grow
 				hover:bg-[#88888888] hover:bg-opacity-10 transition-colors"
 				@click="prev()"
+				aria-label="previous image"
 			>
-				<svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+				<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
 					<path d="M15 1 L1 8 L15 15" stroke="currentColor" stroke-width="2"
 						stroke-linecap="round" stroke-linejoin="round" />
 				</svg>
-			</div>
-			<img
-				alt="displayed image"
+			</button>
+			<button
 				class="max-w-4/5 shrink-0"
-				x-ref="modalImage"
-				:src="currentImage"
 				@click="open = false"
-				x-init="$watch('currentImage', src => src && (open = true)),
-						$watch('open', open => !open && (currentImage = null))"
-			/>
-			<div
+				aria-label="close image viewer"
+			>
+				<img
+					alt="displayed image"
+					class="h-full w-full"
+					:src="currentImage"
+					x-init="$watch('currentImage', src => src && (open = true)),
+							$watch('open', open => !open && (currentImage = null))"
+				/>
+			</button>
+			<button
 				class="flex items-center justify-center grow
 				hover:bg-[#88888888] hover:bg-opacity-10 transition-colors"
 				@click="next()"
+				aria-label="next image"
 			>
-				<svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+				<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
 					<path d="M1 1 L15 8 L1 15" stroke="currentColor" stroke-width="2"
 						stroke-linecap="round" stroke-linejoin="round" />
 				</svg>
-			</div>
+			</button>
 		</div>
 	{% endcall %}
 </div>

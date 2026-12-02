@@ -27,7 +27,7 @@
 {% block logo_alt %}Fermyon dashboard for krypt's server{% endblock %}
 
 {% block accordion %}
-	{% call macros::accordion_item("Details", "details") %}
+	{% call macros::accordion_item("Details", "details", "krypt_details") %}
 		<div class="space-y-3">
 			<p>
 				Krypt is a workspace of three crates: a <strong>CLI client</strong>, a
@@ -86,27 +86,31 @@
 		</div>
 	{% endcall %}
 
-	{% call macros::accordion_item("Screenshots", "screenshots") %}
+	{% call macros::accordion_item("Screenshots", "screenshots", "krypt_ss") %}
 		<div class="flex flex-wrap gap-4">
 			{{ macros::project_image(
 				"/static/assets/images/krypt/krypt_help.png",
 				"command usage",
-				"Command usage"
+				"Command usage",
+				"krypt__help_img"
 			)}}
 			{{ macros::project_image(
 				"/static/assets/images/krypt/config_help.png",
 				"config help menu",
-				"Config help menu"
+				"Config help menu",
+				"krypt__config_help_img"
 			)}}
 			{{ macros::project_image(
 				"/static/assets/images/krypt/config_file.png",
 				"config file",
-				"Config file"
+				"Config file",
+				"krpyt__config_file_img"
 			)}}
 			{{ macros::project_image(
 				"/static/assets/images/krypt/usage.png",
 				"saving and retrieving keys",
-				"Saving and retrieving keys"
+				"Saving and retrieving keys",
+				"krypt__usage_img"
 			)}}
 		</div>
 	{% endcall %}

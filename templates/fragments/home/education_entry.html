@@ -1,18 +1,17 @@
 {% macro education_entry(title, date, institution, score) %}
 	<li class="mb-10">
 		<span
-			class="absolute -left-1.5 w-3 h-3 rounded-full"
-			style="background: var(--secondary)"
+			class="bg-(--secondary) absolute -left-1.5 w-3 h-3 rounded-full"
 		></span>
 		<div class="flex flex-wrap items-baseline justify-between gap-x-4">
-			<h3 class="font-serif text-xl" style="color: var(--ink)">
+			<h3 class="text-(--ink) font-serif text-xl">
 				{{ title }}
 			</h3>
-			<span class="font-mono text-sm" style="color: var(--ink-soft)"
+			<span class="text-(--ink-soft) font-mono text-sm"
 				>{{ date }}
 			</span>
 		</div>
-		<p class="text-sm mt-1" style="color: var(--ink-soft)">{{ institution }}</p>
-		<p class="text-sm mt-2 font-mono" style="color: var(--ink)">{{ score }}</p>
+		<p class="text-(--ink-soft) text-sm mt-1">{{ institution }}</p>
+		<p class="text-(--ink) text-sm mt-2 font-mono">{{ score }}</p>
 	</li>
 {% endmacro %}
