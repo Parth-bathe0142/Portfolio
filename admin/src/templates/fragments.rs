@@ -12,7 +12,6 @@ pub struct CertTable {
     pub certificates: Vec<CertificateMeta>,
     pub page: u32,
     pub total_pages: u32,
-    pub error: Option<&'static str>,
 }
 
 #[derive(Template, WebTemplate)]
@@ -22,7 +21,6 @@ pub struct CertContainer {
     pub certificates: Vec<CertificateMeta>,
     pub page: u32,
     pub total_pages: u32,
-    pub error: Option<&'static str>,
 }
 
 #[derive(Template, WebTemplate)]

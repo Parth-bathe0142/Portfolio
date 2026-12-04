@@ -19,6 +19,7 @@ use shared::{
         CertificateMeta,
     },
     errors::{AppError, Result},
+    partials::{ErrorPartial, WithPartials},
 };
 
 use crate::templates::{
@@ -30,16 +31,14 @@ pub async fn auth_page() -> Result<AuthPage, AppError> {
     let conn = get_connection()?;
     let admin = get_admin(&conn)?;
 
-    Ok(AuthPage {
-        registered: admin.is_some(),
-    })
+    Ok(AuthPage([].into(), admin.is_some()))
 }
 
 pub async fn home(_: AdminOnly, HxRequest(hx): HxRequest) -> Result<Response, AppError> {
     if hx {
         Ok(Home.into_response())
     } else {
-        Ok(HomePage.into_response())
+        Ok(HomePage::default().into_response())
     }
 }
 
@@ -54,24 +53,17 @@ pub async fn get_certificates_page(
     let total_pages = count_certificates(&conn)? as f32 / 10.;
     let total_pages = total_pages.ceil() as u32;
 
+    let templ = CertContainer {
+        categories,
+        certificates,
+        page: 1,
+        total_pages,
+    };
+
     if hx {
-        Ok(CertContainer {
-            categories,
-            certificates,
-            page: 1,
-            total_pages,
-            error: None,
-        }
-        .into_response())
+        Ok(templ.into_response())
     } else {
-        Ok(CertPage {
-            categories,
-            certificates,
-            page: 1,
-            total_pages,
-            error: None,
-        }
-        .into_response())
+        Ok(CertPage([].into(), templ).into_response())
     }
 }
 
@@ -101,26 +93,28 @@ pub async fn get_certificates_table(
             certificates,
             page,
             total_pages,
-            error: None,
         }
         .into_response())
     } else {
-        Ok(CertPage {
-            certificates,
-            categories,
-            page,
-            total_pages,
-            error: None,
-        }
+        Ok(CertPage(
+            [].into(),
+            CertContainer {
+                certificates,
+                categories,
+                page,
+                total_pages,
+            },
+        )
         .into_response())
     }
 }
 
 pub async fn new_certificate(
     _admin: AdminOnly,
+    HxRequest(hx): HxRequest,
     Path(query): Path<PageQuery>,
     mut multipart: Multipart,
-) -> Result<CertTable, AppError> {
+) -> Result<Response, AppError> {
     let (mut name, mut issuer, mut date, mut category, mut image) = (None, None, None, None, None);
 
     while let Some(field) = multipart.next_field().await? {
@@ -161,7 +155,7 @@ pub async fn new_certificate(
         };
         add_certificate(&conn, cert, image)?;
     } else {
-        error = Some("missing fields in form data")
+        error = Some(ErrorPartial(AppError::BadRequest))
     }
 
     let page = query.page.unwrap_or(1);
@@ -169,13 +163,29 @@ pub async fn new_certificate(
 
     let total_pages = (count_certificates(&conn)? as f32 / count as f32).ceil() as u32;
     let certificates = get_certificates_paginated(&conn, 1, 10)?;
+    let categories = get_categories(&conn)?;
 
-    Ok(CertTable {
-        certificates,
-        page: page as u32,
-        total_pages,
-        error,
-    })
+    if hx {
+        Ok(WithPartials::new(CertTable {
+            certificates,
+            page: page as u32,
+            total_pages,
+        })
+        .with_option(error)
+        .build()
+        .into_response())
+    } else {
+        Ok(CertPage(
+            [].into(),
+            CertContainer {
+                categories,
+                certificates,
+                page: page as u32,
+                total_pages,
+            },
+        )
+        .into_response())
+    }
 }
 
 pub async fn delete_certificate(_: AdminOnly, Path(id): Path<i64>) -> Result<Response, AppError> {
@@ -189,12 +199,15 @@ pub async fn delete_certificate(_: AdminOnly, Path(id): Path<i64>) -> Result<Res
 pub async fn get_resume_page(_: AdminOnly, HxRequest(hx): HxRequest) -> Result<Response> {
     let conn = get_connection()?;
 
+
     Ok(match (get_resume(&conn), hx) {
         (Ok(resume), true) => Resume { id: resume.id }.into_response(),
-        (Ok(resume), false) => ResumePage { id: resume.id }.into_response(),
-        (Err(AppError::NotFound), true) => Resume { id: None }.into_response(),
-        (Err(AppError::NotFound), false) => ResumePage { id: None }.into_response(),
-        (Err(err), _) => err.into_response(),
+        (Ok(resume), false) => ResumePage([].into(), Resume { id: resume.id }).into_response(),
+
+        (Err(AppError::NotFound), false) => ResumePage([].into(), Resume { id: None }).into_response(),
+
+        (Err(err), true) => ErrorPartial(err).into_response(),
+        (Err(err), false) => err.into_response(),
     })
 }
 
@@ -228,10 +241,12 @@ pub async fn add_resume(
     let resume = ResumeModel::new(doc.to_vec());
     let id = set_resume(resume, &conn)?;
 
+    let templ = Resume { id: Some(id) };
+
     if hx {
-        Ok(Resume { id: Some(id) }.into_response())
+        Ok(templ.into_response())
     } else {
-        Ok(ResumePage { id: Some(id) }.into_response())
+        Ok(ResumePage([].into(), templ).into_response())
     }
 }
 

@@ -39,7 +39,7 @@ fn router() -> Router {
             if hx {
                 NotFound.into_response()
             } else {
-                NotFoundPage.into_response()
+                NotFoundPage::default().into_response()
             }
         }))
 }

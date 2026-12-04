@@ -109,5 +109,13 @@
 				<a href="https://github.com/Parth-bathe0142/Portfolio" class="hover:underline">Source</a>
 			</p>
 		</footer>
+		<div
+			id="toasts"
+     		class="fixed top-15 right-4 w-fit flex flex-col gap-2 z-50"
+       		aria-live="polite">
+         	{% for error in self.0 %}
+          		{{ error|safe }}
+            {% endfor %}
+         </div>
 	</body>
 </html>

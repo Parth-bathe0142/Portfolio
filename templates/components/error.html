@@ -1,6 +1,19 @@
-<h2>
-	{{ code() }}
-</h2>
-<p>
-	{{ message() }}
-</p>
+<div
+	class="text-(--ink-soft) border-red-700 bg-red-500/50 border-l-2 p-2 text-sm cursor-pointer"
+	x-data="{
+		show: true,
+		timer: null,
+		dismiss() {
+			clearTimeout(this.timer)
+			this.show = false
+		}
+	}"
+	x-init="timer = setTimeout(() => dismiss(), 5000)"
+	x-show="show"
+	x-transition.opacity.duration.300ms
+	@click="dismiss()"
+	@transitionend="if (!show) $el.remove()"
+	role="alert"
+>
+	<p><strong>Error {{ code() }}:</strong> {{ message() }}</p>
+</div>

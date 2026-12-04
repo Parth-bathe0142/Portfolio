@@ -1,10 +1,12 @@
 use askama::Template;
 use axum::response::{Html, IntoResponse, Redirect, Response};
 use axum_extra::extract::multipart::MultipartError;
-use axum_htmx::HxRedirect;
+use axum_htmx::{HxRedirect, HxReswap, HxRetarget, SwapOption};
 use http::StatusCode;
 
 pub type Result<T, E = AppError> = core::result::Result<T, E>;
+
+use AppError::*;
 
 #[derive(Template, Debug, Clone)]
 #[template(path = "components/error.html")]
@@ -26,32 +28,37 @@ pub enum AppError {
 }
 
 impl AppError {
-    pub fn code(&self) -> u16 {
+    pub fn status_code(&self) -> StatusCode {
         match self {
-            AppError::Redirect { hx, .. } => (if *hx {
-                StatusCode::OK
-            } else {
-                StatusCode::TEMPORARY_REDIRECT
-            })
-            .as_u16(),
-            AppError::BadRequest => StatusCode::BAD_REQUEST.as_u16(),
-            AppError::Unauthorized => StatusCode::UNAUTHORIZED.as_u16(),
-            AppError::Forbidden(_) => StatusCode::FORBIDDEN.as_u16(),
-            AppError::NotFound => StatusCode::NOT_FOUND.as_u16(),
+            AppError::Redirect { hx, .. } => {
+                if *hx {
+                    StatusCode::OK
+                } else {
+                    StatusCode::TEMPORARY_REDIRECT
+                }
+            }
+            BadRequest => StatusCode::BAD_REQUEST,
+            Unauthorized => StatusCode::UNAUTHORIZED,
+            Forbidden(_) => StatusCode::FORBIDDEN,
+            NotFound => StatusCode::NOT_FOUND,
 
-            AppError::ISE(_) => StatusCode::INTERNAL_SERVER_ERROR.as_u16(),
+            ISE(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
+    }
+
+    pub fn code(&self) -> u16 {
+        self.status_code().as_u16()
     }
 
     pub fn message(&self) -> &str {
         match self {
             AppError::Redirect { .. } => "",
-            AppError::BadRequest => "Bad Request",
-            AppError::Unauthorized => "Unauthorized",
-            AppError::Forbidden(msg) => msg,
-            AppError::NotFound => "Not Found",
+            BadRequest => "Bad Request",
+            Unauthorized => "Unauthorized",
+            Forbidden(msg) => msg,
+            NotFound => "Not Found",
 
-            AppError::ISE(msg) => msg,
+            ISE(msg) => msg,
         }
     }
 }
@@ -61,16 +68,21 @@ impl IntoResponse for AppError {
         match self {
             AppError::Redirect { url, hx } => {
                 if hx {
-                    (StatusCode::OK, HxRedirect(url.to_string()), "").into_response()
+                    (StatusCode::OK, HxRedirect(url.to_string()), ()).into_response()
                 } else {
                     Redirect::to(url).into_response()
                 }
             }
-            err => Html(
-                err.render()
-                    .unwrap_or("Error rendering error page".to_string()),
+            err => (
+                err.status_code(),
+                HxRetarget("#toasts".to_string()),
+                HxReswap(SwapOption::BeforeEnd),
+                Html(
+                    err.render()
+                        .unwrap_or("Error rendering error page".to_string()),
+                ),
             )
-            .into_response(),
+                .into_response(),
         }
     }
 }
@@ -78,13 +90,14 @@ impl IntoResponse for AppError {
 impl From<anyhow::Error> for AppError {
     fn from(e: anyhow::Error) -> Self {
         eprintln!("internal error: {e:#}");
-        AppError::ISE(e.to_string().into_boxed_str())
+        ISE(e.to_string().into_boxed_str())
     }
 }
 
 impl From<MultipartError> for AppError {
     fn from(e: MultipartError) -> Self {
         eprintln!("multipart error: {e}");
-        AppError::BadRequest
+        BadRequest
     }
 }
+

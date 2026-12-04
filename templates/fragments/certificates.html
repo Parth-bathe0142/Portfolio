@@ -16,10 +16,6 @@
 	{{ macros::wip_banner("cannot edit uploaded certificates yet, errors exist") }}
 
 	<div class="mb-8"></div>
-
-	{% if error.is_some() %}
-		<div id="error">{{ error.unwrap().clone() }}</div>
-	{% endif %}
 	
 	<table class="w-full text-sm border-collapse">
 		<thead>

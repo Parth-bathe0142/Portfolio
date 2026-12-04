@@ -13,10 +13,9 @@ pub struct Projects;
 #[derive(Template, WebTemplate)]
 #[template(path = "fragments/certificates.html")]
 pub struct Certificates {
-	pub error: Option<&'static str>,
-	pub certificates: Vec<CertificateMeta>,
-	pub page: u32,
-	pub total_pages: u32,
+    pub certificates: Vec<CertificateMeta>,
+    pub page: u32,
+    pub total_pages: u32,
 }
 
 #[derive(Template, WebTemplate)]
@@ -26,5 +25,5 @@ pub struct NotFound;
 #[derive(Template, WebTemplate)]
 #[template(path = "fragments/resume.html")]
 pub struct Resume {
-	pub id: Option<i64>
+    pub id: Option<i64>,
 }

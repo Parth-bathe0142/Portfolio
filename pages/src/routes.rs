@@ -4,19 +4,26 @@ use axum::{
 };
 use axum_htmx::HxRequest;
 use serde::Deserialize;
-use shared::{db::{
-    certificates::{count_certificates, get_certificates_paginated}, get_connection, resumes::get_resume,
-}, errors::Result};
+use shared::{
+    db::{
+        certificates::{count_certificates, get_certificates_paginated},
+        get_connection,
+        resumes::get_resume,
+    },
+    errors::Result,
+    partials::WithPartials,
+};
 
 use crate::templates::{
-    CertificatesPage, HomePage, ProjectsPage, ResumePage, fragments::{Certificates, Home, Projects, Resume},
+    fragments::{Certificates, Home, Projects, Resume},
+    CertificatesPage, HomePage, ProjectsPage, ResumePage,
 };
 
 pub(crate) async fn home(HxRequest(hx): HxRequest) -> Response {
     if hx {
         Home.into_response()
     } else {
-        HomePage.into_response()
+        HomePage::default().into_response()
     }
 }
 
@@ -24,14 +31,14 @@ pub(crate) async fn projects(HxRequest(hx): HxRequest) -> Response {
     if hx {
         Projects.into_response()
     } else {
-        ProjectsPage.into_response()
+        ProjectsPage::default().into_response()
     }
 }
 
 #[derive(Deserialize)]
 pub(crate) struct PageQuery {
     page: Option<i64>,
-    count: Option<i64>
+    count: Option<i64>,
 }
 
 pub(crate) async fn certificates_paginated(
@@ -48,34 +55,34 @@ pub(crate) async fn certificates_paginated(
     let total_pages = (count_certificates(&conn)? as f32 / count as f32).ceil() as u32;
     let page = page as u32;
 
+    let templ = Certificates {
+        certificates,
+        page,
+        total_pages,
+    };
+
     let response = if hx {
-        Certificates {
-            error: None,
-            certificates,
-            page,
-            total_pages,
-        }
-        .into_response()
+        // templ.into_response()
+
+        WithPartials::new(templ)
+            .build()?
+            .into_response()
     } else {
-        CertificatesPage {
-            error: None,
-            certificates,
-            page,
-            total_pages,
-        }
-        .into_response()
+        CertificatesPage([].into(), templ).into_response()
     };
 
     Ok(response)
 }
 
 pub async fn resume(HxRequest(hx): HxRequest) -> Result<Response> {
-	let conn = get_connection()?;
-	let resume = get_resume(&conn)?;
+    let conn = get_connection()?;
+    let resume = get_resume(&conn)?;
 
-	if hx {
-		Ok(Resume { id: resume.id }.into_response())
-	} else {
-		Ok(ResumePage { id: resume.id }.into_response())
-	}
+    let templ = Resume { id: resume.id };
+
+    if hx {
+        Ok(templ.into_response())
+    } else {
+        Ok(ResumePage([].into(), templ).into_response())
+    }
 }
