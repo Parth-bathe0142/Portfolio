@@ -24,12 +24,21 @@
 				</td>
 				<td class="text-right whitespace-nowrap    *:font-mono *:text-xs *:px-3 *:py-1.5 *:rounded-sm *:border">
 					<button
-						@click="imageUrl = '/api/data/certificates/{{ id }}'"
+						type="button"
+						@click="imageUrl = '/api/data/certificates/{{ id }}/image'"
 						class="text-(--ink-soft) border-(--border) mr-2"
 					>
 						Show
 					</button>
 					<button
+						type="button"
+						@click="$dispatch('edit-certificate', { id: {{ id }} })"
+						class="bg-[#5f6fd2] text-(--ink-soft) border-(--border) mr-2"
+					>
+						Edit
+					</button>
+					<button
+						type="button"
 						hx-delete="/admin/certificates/{{ id }}"
 						hx-target="closest tr"
 						hx-swap="outerHTML"
@@ -48,7 +57,7 @@
 		*:text-(--ink-soft) *:px-3 *:py-1.5">
 		{% if page > 1 %}
 			<a 
-				hx-get="/admin/certificates/{{ page - 1 }}"
+				hx-get="/admin/certificates?page={{ page - 1 }}"
 				hx-target="#certificates-table-wrapper"
 				hx-swap="outerHTML"
 				class="border-(--border)rounded-sm border cursor-pointer">
@@ -62,7 +71,7 @@
 
 		{% if page < total_pages %}
 			<a
-				hx-get="/admin/certificates/{{ page + 1 }}"
+				hx-get="/admin/certificates?page={{ page + 1 }}"
 				hx-target="#certificates-table-wrapper"
 				hx-swap="outerHTML"
 				class="border-(--border)rounded-sm border cursor-pointer">

@@ -1,25 +1,16 @@
 use axum::{
-    extract::Path,
-    response::{IntoResponse, Response},
+    extract::{Path, Query}, response::{IntoResponse, Response},
 };
 use axum_extra::extract::Multipart;
 use axum_htmx::HxRequest;
 use http::StatusCode;
 use serde::Deserialize;
 use shared::{
-    auth::extractor::AdminOnly,
-    db::{
-        certificates::{
-            add_certificate, count_certificates, delete_certificate as delete_certificate_db,
-            get_categories, get_certificates_paginated, Image,
-        },
-        get_connection,
-        resumes::{delete_old, get_resume, set_resume, Resume as ResumeModel},
-        user::get_admin,
-        CertificateMeta,
-    },
-    errors::{AppError, Result},
-    partials::{ErrorPartial, WithPartials},
+    auth::extractor::AdminOnly, db::{
+        CertificateMeta, certificates::{
+            Image, add_certificate, count_certificates, delete_certificate as delete_certificate_db, edit_certificate, get_categories, get_certificates_paginated,
+        }, get_connection, resumes::{Resume as ResumeModel, delete_old, get_resume, set_resume}, user::get_admin,
+    }, errors::{AppError, Result}, partials::{ErrorPartial, WithPartials},
 };
 
 use crate::templates::{
@@ -75,7 +66,7 @@ pub(crate) struct PageQuery {
 
 pub async fn get_certificates_table(
     _: AdminOnly,
-    Path(query): Path<PageQuery>,
+    Query(query): Query<PageQuery>,
     HxRequest(hx): HxRequest,
 ) -> Result<Response, AppError> {
     let page = query.page.unwrap_or(1);
@@ -112,7 +103,7 @@ pub async fn get_certificates_table(
 pub async fn new_certificate(
     _admin: AdminOnly,
     HxRequest(hx): HxRequest,
-    Path(query): Path<PageQuery>,
+    Query(query): Query<PageQuery>,
     mut multipart: Multipart,
 ) -> Result<Response, AppError> {
     let (mut name, mut issuer, mut date, mut category, mut image) = (None, None, None, None, None);
@@ -155,7 +146,7 @@ pub async fn new_certificate(
         };
         add_certificate(&conn, cert, image)?;
     } else {
-        error = Some(ErrorPartial(AppError::BadRequest))
+        error = Some(AppError::BadRequest)
     }
 
     let page = query.page.unwrap_or(1);
@@ -171,12 +162,101 @@ pub async fn new_certificate(
             page: page as u32,
             total_pages,
         })
-        .with_option(error)
+        .with_option(error.map(ErrorPartial))
         .build()
         .into_response())
     } else {
         Ok(CertPage(
-            [].into(),
+            error.map(|e| [e].into()).unwrap_or([].into()),
+            CertContainer {
+                categories,
+                certificates,
+                page: page as u32,
+                total_pages,
+            },
+        )
+        .into_response())
+    }
+}
+
+pub async fn update_certificate(
+    _admin: AdminOnly,
+    HxRequest(hx): HxRequest,
+    Path(id): Path<i64>,
+    Query(query): Query<PageQuery>,
+    mut multipart: Multipart,
+) -> Result<Response, AppError> {
+    let (mut name, mut issuer, mut date, mut category, mut image) = (None, None, None, None, None);
+
+    while let Some(field) = multipart.next_field().await? {
+        let field_name = field.name().map(str::to_owned);
+        match field_name.as_deref() {
+            Some("name") => name = Some(field.text().await?),
+            Some("issuer") => issuer = Some(field.text().await?),
+            Some("date") => date = Some(field.text().await?),
+            Some("category") => category = Some(field.text().await?),
+            Some("image") => {
+                let bytes = field.bytes().await?;
+
+                // An empty file input means "keep the current image"
+                if !bytes.is_empty() {
+                    image = Some(bytes);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    let image = image.map(|bytes| Image {
+        id: None,
+        data: bytes.to_vec(),
+    });
+
+    let (cert, valid) = match (name, issuer, date, category) {
+        (Some(name), Some(issuer), Some(date), Some(category)) => (
+            Some(CertificateMeta {
+                id: None,
+                name,
+                issuer,
+                date,
+                category,
+            }),
+            true,
+        ),
+        (None, None, None, None) => (None, image.is_some()),
+        _ => (None, false),
+    };
+
+    let conn = get_connection()?;
+
+    let mut error = None;
+
+    if valid {
+        edit_certificate(&conn, id, cert, image)?;
+    } else {
+        error = Some(AppError::BadRequest);
+    }
+
+    let page = query.page.unwrap_or(1);
+    let count = query.count.unwrap_or(10).max(1);
+
+    let total_pages = (count_certificates(&conn)? as f32 / count as f32).ceil() as u32;
+    let certificates = get_certificates_paginated(&conn, page as _, count as _)?;
+
+    if hx {
+        Ok(WithPartials::new(CertTable {
+            certificates,
+            page: page as u32,
+            total_pages,
+        })
+        .with_option(error.map(ErrorPartial))
+        .build()
+        .into_response())
+    } else {
+        let categories = get_categories(&conn)?;
+
+        Ok(CertPage(
+            error.map(|e| [e].into()).unwrap_or([].into()),
             CertContainer {
                 categories,
                 certificates,
@@ -199,12 +279,13 @@ pub async fn delete_certificate(_: AdminOnly, Path(id): Path<i64>) -> Result<Res
 pub async fn get_resume_page(_: AdminOnly, HxRequest(hx): HxRequest) -> Result<Response> {
     let conn = get_connection()?;
 
-
     Ok(match (get_resume(&conn), hx) {
         (Ok(resume), true) => Resume { id: resume.id }.into_response(),
         (Ok(resume), false) => ResumePage([].into(), Resume { id: resume.id }).into_response(),
 
-        (Err(AppError::NotFound), false) => ResumePage([].into(), Resume { id: None }).into_response(),
+        (Err(AppError::NotFound), false) => {
+            ResumePage([].into(), Resume { id: None }).into_response()
+        }
 
         (Err(err), true) => ErrorPartial(err).into_response(),
         (Err(err), false) => err.into_response(),

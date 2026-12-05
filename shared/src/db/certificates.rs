@@ -1,9 +1,11 @@
+use serde::Serialize;
 use spin_sdk::sqlite::Connection;
 
 use crate::{
     db::FromRow, errors::{AppError, Result}, utils::{blob, int, last_rowid, text},
 };
 
+#[derive(Serialize)]
 pub struct CertificateMeta {
     pub id: Option<i64>,
     pub name: String,
@@ -65,6 +67,23 @@ impl FromRow for CertificateMeta {
 pub struct Image {
     pub id: Option<i64>,
     pub data: Vec<u8>,
+}
+
+pub fn get_certificate_by_id(conn: &Connection, id: i64) -> Result<Option<CertificateMeta>> {
+    let data = conn
+        .execute(
+            "SELECT * FROM p_certificates_meta WHERE id = ?",
+            &[int(id)],
+        )
+        .map_err(|_| AppError::ISE("db read error".into()))?;
+
+    let meta = data.rows().next().map(CertificateMeta::from_row);
+    
+	match meta {
+		Some(Ok(meta)) => Ok(Some(meta)),
+		Some(Err(err)) => Err(err),
+		None => Ok(None)
+	}
 }
 
 pub fn get_certificates_paginated(

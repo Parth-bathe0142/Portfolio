@@ -1,9 +1,8 @@
-use axum::{extract::Path, response::IntoResponse};
+use axum::{Json, extract::Path, response::IntoResponse};
 use axum_extra::response::Attachment;
 use http::{header, StatusCode};
 use shared::{
-    db::{certificates::get_image, get_connection, resumes::get_resume},
-    errors::{AppError, Result},
+    db::{certificates::{get_certificate_by_id, get_image}, get_connection, resumes::get_resume}, errors::{AppError, Result},
 };
 
 pub async fn get_certificate_image(Path(id): Path<i64>) -> Result<impl IntoResponse> {
@@ -22,6 +21,15 @@ pub async fn get_certificate_image(Path(id): Path<i64>) -> Result<impl IntoRespo
         ],
         image.data,
     ))
+}
+
+pub async fn get_certificate_meta(Path(id): Path<i64>) -> Result<impl IntoResponse> {
+	let conn = get_connection()?;
+	let Some(meta) = get_certificate_by_id(&conn, id)? else {
+		return Err(AppError::NotFound);
+	};
+	
+	Ok(Json(meta))
 }
 
 pub async fn get_resume_doc() -> Result<impl IntoResponse> {

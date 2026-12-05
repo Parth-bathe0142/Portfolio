@@ -2,6 +2,53 @@
 
 <title>Certificates | Admin</title>
 
+<script>
+	function editCertificate() {
+		return {
+			id: null,
+			form: { name: '', issuer: '', date: '', category: '' },
+			saving: false,
+
+			async load({ id }) {
+				const res = await fetch(`/api/data/certificates/${id}`);
+				if (!res.ok) {
+					alert('Could not load certificate');
+					return false;
+				}
+				const { name, issuer, date, category } = await res.json();
+
+				this.$refs.form.reset();
+
+				const select = this.$refs.category;
+				if (![...select.options].some(o => o.value === category)) {
+					select.add(new Option(category, category));
+				}
+
+				this.id = id;
+				this.form = { name, issuer, date, category };
+				return true;
+			},
+
+			async save() {
+				this.saving = true;
+				try {
+					await htmx.ajax('PUT', `/admin/certificates/${this.id}`, {
+						source: this.$refs.form,
+						target: '#certificates-table-wrapper',
+						swap: 'outerHTML',
+					});
+					return true;
+				} catch {
+					alert('Could not save certificate');
+					return false;
+				} finally {
+					this.saving = false;
+				}
+			},
+		};
+	}
+</script>
+
 <div class="max-w-4xl mx-auto px-6 md:px-12 py-16">
 	
 	<h2 class="text-(--ink) font-serif text-2xl mb-6">
@@ -143,4 +190,56 @@
 		</div>
 		{% endcall %}
 	</div>
+	{% call macros::modal("edit_certificate") %}
+	<div
+		x-data="editCertificate()"
+		@edit-certificate.window="open = await load($event.detail)"
+		class="bg-(--nav-bg) border-(--border) border rounded-sm p-6 w-full max-w-xl mx-4 max-h-[90vh] overflow-y-auto"
+	>
+		<h2 class="text-(--ink) font-serif text-2xl mb-6">Edit certificate</h2>
+	
+		<form
+			x-ref="form"
+			hx-encoding="multipart/form-data"
+			@submit.prevent="if (await save()) open = false"
+			class="grid grid-cols-1 sm:grid-cols-2 gap-5
+				[&_label]:flex [&_label]:flex-col [&_label]:gap-1 [&_label]:font-mono [&_label]:text-xs [&_label]:text-(--ink-soft)
+				[&_input]:border [&_input]:border-(--border) [&_input]:rounded-sm [&_input]:px-3 [&_input]:py-2 [&_input]:text-sm [&_input]:bg-transparent [&_input]:text-(--ink)
+				[&_select]:border [&_select]:border-(--border) [&_select]:rounded-sm [&_select]:px-3 [&_select]:py-2 [&_select]:text-sm [&_select]:bg-transparent [&_select]:text-(--ink)"
+		>
+			<label>Name
+				<input type="text" name="name" x-model="form.name" required />
+			</label>
+	
+			<label>Issuer
+				<input type="text" name="issuer" x-model="form.issuer" required />
+			</label>
+	
+			<label>Date
+				<input type="date" name="date" x-model="form.date" required />
+			</label>
+	
+			<label>Category
+				<select name="category" x-ref="category" x-model="form.category" required>
+					{% for category in categories %}
+					<option value="{{ category }}">{{ category }}</option>
+					{% endfor %}
+				</select>
+			</label>
+	
+			<label class="sm:col-span-2">Replace file (optional)
+				<input type="file" name="image" accept="application/pdf,image/*" />
+			</label>
+	
+			<div class="sm:col-span-2 flex justify-end gap-3 font-mono text-sm">
+				<button type="button" @click="open = false" class="border-(--border) text-(--ink-soft) border rounded-sm px-5 py-2.5">
+					Cancel
+				</button>
+				<button type="submit" :disabled="saving" class="bg-(--primary) text-(--ink-soft) rounded-sm px-5 py-2.5 disabled:opacity-40">
+					Save
+				</button>
+			</div>
+		</form>
+	</div>
+	{% endcall %}
 </div>

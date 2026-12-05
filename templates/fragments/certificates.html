@@ -49,7 +49,7 @@
 							@click="
 									loading = true;
 									imageUrl = '';
-									$nextTick(() => imageUrl = '/api/data/certificates/{{ id }}');
+									$nextTick(() => imageUrl = '/api/data/certificates/{{ id }}/image');
 									$dispatch('open:modal:image')
 								"
 							aria-label="display certificate"
