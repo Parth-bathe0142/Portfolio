@@ -33,31 +33,6 @@ pub async fn home(_: AdminOnly, HxRequest(hx): HxRequest) -> Result<Response, Ap
     }
 }
 
-pub async fn get_certificates_page(
-    _: AdminOnly,
-    HxRequest(hx): HxRequest,
-) -> Result<Response, AppError> {
-    let conn = get_connection()?;
-    let certificates = get_certificates_paginated(&conn, 1, 10)?;
-    let categories = get_categories(&conn)?;
-
-    let total_pages = count_certificates(&conn)? as f32 / 10.;
-    let total_pages = total_pages.ceil() as u32;
-
-    let templ = CertContainer {
-        categories,
-        certificates,
-        page: 1,
-        total_pages,
-    };
-
-    if hx {
-        Ok(templ.into_response())
-    } else {
-        Ok(CertPage([].into(), templ).into_response())
-    }
-}
-
 #[derive(Deserialize)]
 pub(crate) struct PageQuery {
     page: Option<i64>,
@@ -70,13 +45,14 @@ pub async fn get_certificates_table(
     HxRequest(hx): HxRequest,
 ) -> Result<Response, AppError> {
     let page = query.page.unwrap_or(1);
+    let count = query.count.unwrap_or(10);
 
     let conn = get_connection()?;
-    let certificates = get_certificates_paginated(&conn, page, 10)?;
+    let certificates = get_certificates_paginated(&conn, page, count)?;
     let categories = get_categories(&conn)?;
 
     let page = page as u32;
-    let total_pages = count_certificates(&conn)? as f32 / 10.;
+    let total_pages = count_certificates(&conn)? as f32 / count as f32;
     let total_pages = total_pages.ceil() as u32;
 
     if hx {

@@ -1,5 +1,5 @@
 use anyhow::Result;
-use axum::routing::{get, post};
+use axum::routing::{get, post, put};
 use axum::Router;
 use shared::app_state::AppState;
 use spin_sdk::http::IntoResponse as SpinIntoResponse;
@@ -8,7 +8,8 @@ use tower::ServiceExt;
 
 use crate::auth::{handle_login, handle_logout, handle_register};
 use crate::routes::{
-    add_resume, auth_page, delete_certificate, delete_old_resumes, get_certificates_page, get_certificates_table, get_resume_page, home, new_certificate, update_certificate,
+    add_resume, auth_page, delete_certificate, delete_old_resumes, get_certificates_table,
+    get_resume_page, home, new_certificate, update_certificate,
 };
 
 mod auth;
@@ -35,11 +36,11 @@ fn router(state: AppState) -> Router {
         .route("/admin/auth", get(auth_page))
         .route(
             "/admin/certificates",
-            get(get_certificates_page).post(new_certificate),
+            get(get_certificates_table).post(new_certificate),
         )
         .route(
             "/admin/certificates/{page}",
-            get(get_certificates_table).put(update_certificate).delete(delete_certificate),
+            put(update_certificate).delete(delete_certificate),
         )
         .route(
             "/admin/resume",
